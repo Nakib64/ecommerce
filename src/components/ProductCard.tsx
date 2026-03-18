@@ -27,13 +27,13 @@ export default function ProductCard({ title, originalPrice, price, isSale, isIns
         )}
 
         {/* Transparent Shoe Image Container */}
-        <div className="relative w-[55%] h-[55%] transition-transform duration-500 ease-out group-hover:scale-95 mix-blend-multiply drop-shadow-md">
+        <div className="relative w-[70%] h-[70%]  mix-blend-multiply drop-shadow-md">
           <Image
             src={image}
             alt={title}
             fill
             unoptimized={false}
-            className="object-contain"
+            className="object-contain  transition-transform duration-500 ease-out group-hover:scale-90"
           />
         </div>
       </div>

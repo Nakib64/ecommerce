@@ -31,7 +31,7 @@ export default function ProductSlider({ title }: { title: string }) {
         {/* Grid logic matching Hypefly precisely: 5 columns desktop */}
         <div className=" pb-[20px] gap-4 grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 md:gap-x-6 md:gap-y-[60px] md:overflow-visible">
           {products.map((product, idx) => (
-            <div key={idx} className="w-full hover:-translate-y-1 transition-transform duration-300">
+            <div key={idx} className="w-full ">
               <ProductCard {...product} />
             </div>
           ))}
