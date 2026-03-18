@@ -282,7 +282,7 @@ export default function CollectionPage() {
 
             {loading && !isInitialLoading && (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 md:gap-x-8 mt-12">
-                 {Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)}
+                 {Array.from({ length: 10 }).map((_, i) => <ProductCardSkeleton key={i} />)}
               </div>
             )}
 
