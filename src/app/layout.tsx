@@ -9,6 +9,7 @@ import { CartProvider } from '@/context/CartContext';
 import CartDrawer from '@/components/CartDrawer';
 import { MessageCircleQuestion } from 'lucide-react';
 
+
 const avenirFont = localFont({
   src: '../../public/fonts/avenir.woff2',
   variable: '--font-avenir',
@@ -54,21 +55,15 @@ export default function RootLayout({
         </button>
       </div>
           
-          {/* The Footer sits completely fixed in the deepest z-index layer at all times. */}
-          <div className="fixed bottom-0 left-0 w-full h-auto -z-10 bg-[#161b22] flex flex-col justify-end overflow-y-auto">
-            <Footer />
-          </div>
-
-          {/* The primary application shell slides vertically over the fixed footer.
-              The 100vh bottom margin ensures that the user can scroll until this entire white layer
-              recedes past the top edge of the browser, flawlessly exposing the entire footer block exactly as requested. */}
-          <div id="main-app-content" className="relative z-10 bg-white w-full min-h-screen shadow-[0_30px_60px_rgba(0,0,0,1)] mb-[100vh]">
+          <div id="main-app-content" className="relative z-10 bg-white w-full min-h-screen">
             <TopBar />
             <Header />
             <main>
               {children}
             </main>
           </div>
+
+          <Footer />
         </CartProvider>
       </body>
     </html>
