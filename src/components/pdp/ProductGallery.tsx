@@ -9,7 +9,8 @@ const mockImages = [
   "/products/product4.png"
 ];
 
-export default function ProductGallery() {
+export default function ProductGallery({ images }: { images?: string[] }) {
+  const displayImages = images?.length ? images : mockImages;
   const [activeIndex, setActiveIndex] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -26,7 +27,7 @@ export default function ProductGallery() {
     const diff = currentX - startX;
 
     // Create a rubber-band resistance effect if dragging past extremes
-    if ((activeIndex === 0 && diff > 0) || (activeIndex === mockImages.length - 1 && diff < 0)) {
+    if ((activeIndex === 0 && diff > 0) || (activeIndex === displayImages.length - 1 && diff < 0)) {
       setDragOffset(diff * 0.2);
     } else {
       setDragOffset(diff);
@@ -39,7 +40,7 @@ export default function ProductGallery() {
 
     const swipeThreshold = 50; // pixels to trigger slide snap
 
-    if (dragOffset < -swipeThreshold && activeIndex < mockImages.length - 1) {
+    if (dragOffset < -swipeThreshold && activeIndex < displayImages.length - 1) {
       setActiveIndex(prev => prev + 1);
     } else if (dragOffset > swipeThreshold && activeIndex > 0) {
       setActiveIndex(prev => prev - 1);
@@ -69,7 +70,7 @@ export default function ProductGallery() {
           className={`w-full h-full flex ${isDragging ? '' : 'transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)]'}`}
           style={{ transform: `translateX(calc(-${activeIndex * 100}% + ${dragOffset}px))` }}
         >
-          {mockImages.map((src, idx) => (
+          {displayImages.map((src, idx) => (
             <div key={idx} className="w-full h-full shrink-0 flex items-center justify-center p-8 md:p-12 lg:p-16">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -84,7 +85,7 @@ export default function ProductGallery() {
 
       {/* Carousel Dots */}
       <div className="flex gap-2.5 mt-2">
-        {mockImages.map((_, idx) => (
+        {displayImages.map((_, idx) => (
           <button
             key={idx}
             onClick={() => { setActiveIndex(idx); setDragOffset(0); }}

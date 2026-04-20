@@ -3,6 +3,11 @@
 @theme {
   --font-avenir: var(--font-avenir), ui-sans-serif, system-ui, sans-serif;
   --font-inter: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  
+  --animate-shimmer: shimmer 1.5s infinite;
+  @keyframes shimmer {
+    100% { transform: translateX(100%); }
+  }
 }
 
 body {

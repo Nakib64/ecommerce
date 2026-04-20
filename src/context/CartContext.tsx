@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo } from 'react';
+import { syncCart } from '@/lib/api';
+import { toast } from 'sonner';
 
 export interface CartItem {
   id: string;
@@ -21,6 +23,7 @@ interface CartContextType {
   setIsCartOpen: (isOpen: boolean) => void;
   cartTotal: number;
   cartCount: number;
+  syncCartWithServer: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -50,7 +53,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [cartItems, isInitialized]);
 
-  const addItem = (item: CartItem) => {
+  const addItem = useCallback((item: CartItem) => {
     setCartItems((prevItems) => {
       const existingItemIndex = prevItems.findIndex(
         (i) => i.id === item.id && i.size === item.size
@@ -64,16 +67,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return [...prevItems, item];
     });
-    setIsCartOpen(true); // Automatically open cart when item added
-  };
+    
+    // Trigger modern toast
+    toast.success(`Added to cart`, {
+      description: `${item.name}${item.size ? ` - ${item.size}` : ''}`,
+      duration: 3000,
+    });
 
-  const removeItem = (id: string, size?: string) => {
+    setIsCartOpen(true);
+  }, []);
+
+  const removeItem = useCallback((id: string, size?: string) => {
     setCartItems((prevItems) => 
       prevItems.filter((item) => !(item.id === id && item.size === size))
     );
-  };
+  }, []);
 
-  const updateQuantity = (id: string, size: string | undefined, quantity: number) => {
+  const updateQuantity = useCallback((id: string, size: string | undefined, quantity: number) => {
     if (quantity <= 0) {
       removeItem(id, size);
       return;
@@ -84,36 +94,61 @@ export function CartProvider({ children }: { children: ReactNode }) {
         item.id === id && item.size === size ? { ...item, quantity } : item
       )
     );
-  };
+  }, [removeItem]);
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setCartItems([]);
-  };
+    localStorage.removeItem('hypefly_cart');
+  }, []);
 
-  const cartTotal = cartItems.reduce(
+  const syncCartWithServer = useCallback(async () => {
+    const localItems = [...cartItems];
+    if (localItems.length === 0) return;
+
+    try {
+      console.log("Syncing cart items with server:", localItems);
+      await syncCart(localItems);
+      clearCart();
+    } catch (error) {
+      console.error("Failed to sync cart", error);
+    }
+  }, [cartItems, clearCart]);
+
+  const cartTotal = useMemo(() => cartItems.reduce(
     (total, item) => total + item.price * item.quantity,
     0
-  );
+  ), [cartItems]);
 
-  const cartCount = cartItems.reduce(
+  const cartCount = useMemo(() => cartItems.reduce(
     (count, item) => count + item.quantity,
     0
-  );
+  ), [cartItems]);
+
+  const contextValue = useMemo(() => ({
+    cartItems,
+    addItem,
+    removeItem,
+    updateQuantity,
+    clearCart,
+    isCartOpen,
+    setIsCartOpen,
+    cartTotal,
+    cartCount,
+    syncCartWithServer,
+  }), [
+    cartItems,
+    addItem,
+    removeItem,
+    updateQuantity,
+    clearCart,
+    isCartOpen,
+    cartTotal,
+    cartCount,
+    syncCartWithServer,
+  ]);
 
   return (
-    <CartContext.Provider
-      value={{
-        cartItems,
-        addItem,
-        removeItem,
-        updateQuantity,
-        clearCart,
-        isCartOpen,
-        setIsCartOpen,
-        cartTotal,
-        cartCount,
-      }}
-    >
+    <CartContext.Provider value={contextValue}>
       {children}
     </CartContext.Provider>
   );

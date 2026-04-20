@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model GlobalSettings {
+  id              Int      @id @default(1)
+  logo_url        String
+  navbar_bg_color String   @default("#ffffff")
+  topbar_text     String
+  footer_address  Json
+  social_links    Json
+  updated_at      DateTime @updatedAt
+}
+
+model Banner {
+  id            Int        @id @default(autoincrement())
+  image_url     String
+  category_name String
+  category_link String
+  type          BannerType @default(HERO)
+  display_order Int        @default(0)
+  created_at    DateTime   @default(now())
+}
+
+enum BannerType {
+  HERO
+  SECTION_SLIDER
+}
+
+model NavigationItem {
+  id            Int              @id @default(autoincrement())
+  label         String
+  href          String?
+  is_bold       Boolean          @default(false)
+  is_red        Boolean          @default(false)
+  parent_id     Int?
+  display_order Int              @default(0)
+  parent        NavigationItem?  @relation("SubItems", fields: [parent_id], references: [id])
+  children      NavigationItem[] @relation("SubItems")
+}
+
+model FAQ {
+  id         Int      @id @default(autoincrement())
+  question   String
+  answer     String
+  is_active  Boolean  @default(true)
+  created_at DateTime @default(now())
+}
+
+model Product {
+  id             Int                 @id @default(autoincrement())
+  name           String
+  slug           String              @unique
+  price          Decimal             @db.Decimal(12, 2)
+  original_price Decimal?            @db.Decimal(12, 2)
+  cost_price     Decimal?            @db.Decimal(12, 2)
+  description    String
+  images         String[]
+  tags           String[]
+  is_featured    Boolean             @default(false)
+  is_sale        Boolean             @default(false)
+  stock_quantity Int                 @default(0)
+  created_at     DateTime            @default(now())
+  collections    CollectionProduct[]
+  order_items    OrderItem[]
+  reviews        Review[]
+  wishlisted_by  Wishlist[]
+}
+
+model Collection {
+  id          Int                 @id @default(autoincrement())
+  name        String
+  slug        String              @unique
+  description String?
+  image_url   String?
+  products    CollectionProduct[]
+}
+
+model CollectionProduct {
+  product_id    Int
+  collection_id Int
+  collection    Collection @relation(fields: [collection_id], references: [id])
+  product       Product    @relation(fields: [product_id], references: [id])
+
+  @@id([product_id, collection_id])
+}
+
+model User {
+  id            Int        @id @default(autoincrement())
+  email         String     @unique
+  password_hash String
+  full_name     String?
+  role          Role       @default(USER)
+  created_at    DateTime   @default(now())
+  addresses     Address[]
+  orders        Order[]
+  reviews       Review[]
+  wishlist      Wishlist[]
+}
+
+model Address {
+  id         Int     @id @default(autoincrement())
+  user_id    Int
+  street     String
+  city       String
+  state      String
+  zip        String
+  is_default Boolean @default(false)
+  user       User    @relation(fields: [user_id], references: [id])
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  user_id      Int
+  total_amount Decimal     @db.Decimal(12, 2)
+  status       OrderStatus @default(PENDING)
+  tracking_id  String?
+  promo_id     Int?
+  created_at   DateTime    @default(now())
+  promo        PromoCode?  @relation(fields: [promo_id], references: [id])
+  user         User        @relation(fields: [user_id], references: [id])
+  items        OrderItem[]
+}                 
+
+model OrderItem {
+  id         Int     @id @default(autoincrement())
+  order_id   Int
+  product_id Int
+  quantity   Int
+  price      Decimal @db.Decimal(12, 2)
+  cost_price Decimal? @db.Decimal(12, 2)
+  order      Order   @relation(fields: [order_id], references: [id])
+  product    Product @relation(fields: [product_id], references: [id])
+}
+
+model Wishlist {
+  user_id    Int
+  product_id Int
+  product    Product @relation(fields: [product_id], references: [id])
+  user       User    @relation(fields: [user_id], references: [id])
+
+  @@id([user_id, product_id])
+}
+
+model PromoCode {
+  id              Int      @id @default(autoincrement())
+  code            String   @unique
+  discount_fixed  Decimal? @db.Decimal(12, 2)
+  discount_pct    Decimal? @db.Decimal(5, 2)
+  min_order_value Decimal? @db.Decimal(12, 2)
+  expires_at      DateTime
+  orders          Order[]
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  product_id Int
+  user_id    Int
+  rating     Int      @default(5)
+  comment    String?
+  created_at DateTime @default(now())
+  product    Product  @relation(fields: [product_id], references: [id])
+  user       User     @relation(fields: [user_id], references: [id])
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Visitor {
+  id          Int         @id @default(autoincrement())
+  session_id  String      @unique
+  user_id     Int?
+  ip_address  String?
+  first_visit DateTime    @default(now())
+  last_visit  DateTime    @default(now())
+  visits      PageVisit[]
+}
+
+model PageVisit {
+  id          Int      @id @default(autoincrement())
+  visitor_id  Int
+  visitor     Visitor  @relation(fields: [visitor_id], references: [id])
+  page_url    String
+  duration    Int      @default(0)
+  visited_at  DateTime @default(now())
+}
+

@@ -1,24 +1,41 @@
 "use client";
 
 import React, { useState } from 'react';
-import { ChevronDown, Check, Facebook, Twitter, Mail, Linkedin, Plus, Minus } from 'lucide-react';
+import { ChevronDown, Check, Facebook, Twitter, Mail, Linkedin, Plus, Minus, Heart, Star, Tag, MessageCircle } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 
-export default function ProductInfo() {
+export default function ProductInfo({ product, specs }: { product?: any, specs?: any }) {
   const { addItem } = useCart();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const [quantity, setQuantity] = useState(1);
-  const [shippingMethod, setShippingMethod] = useState<'10-20 Days' | '3-5 Days' | 'Next Day'>('Next Day');
   const [isSizeOpen, setIsSizeOpen] = useState(false);
   const [selectedSize, setSelectedSize] = useState('UK 7');
 
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
 
+  const isFav = product?.id ? isInWishlist(product.id) : false;
+
+  const handleWishlist = () => {
+    if (isFav && product?.id) {
+      removeFromWishlist(product.id);
+    } else if (product) {
+      addToWishlist({
+        id: product.id,
+        slug: product.slug || "",
+        title: product.name,
+        price: product.price,
+        image: product.images?.[0] || "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sneakers_Vans_com_transpar%C3%AAncia.png/800px-Sneakers_Vans_com_transpar%C3%AAncia.png"
+      });
+    }
+  };
+
   const handleAddToCart = () => {
     addItem({
-      id: 'pdp-main', // In a real app, this would be dynamic
-      name: "Adidas Hyperboost Edge 'Red White'",
-      price: 22499,
-      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sneakers_Vans_com_transpar%C3%AAncia.png/800px-Sneakers_Vans_com_transpar%C3%AAncia.png",
+      id: product?.id || 'pdp-main',
+      name: product?.name || "Adidas Hyperboost Edge 'Red White'",
+      price: product ? parseFloat(product.price) : 22499,
+      image: product?.images?.[0] || "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Sneakers_Vans_com_transpar%C3%AAncia.png/800px-Sneakers_Vans_com_transpar%C3%AAncia.png",
       quantity: quantity,
       size: selectedSize
     });
@@ -28,65 +45,89 @@ export default function ProductInfo() {
     setOpenAccordion(openAccordion === id ? null : id);
   };
 
+  const shareProduct = (platform: string) => {
+    const url = encodeURIComponent(window.location.href);
+    const text = encodeURIComponent(`Check out this ${product?.name || "awesome product"} on HypeFly!`);
+    
+    let shareUrl = '';
+    switch (platform) {
+      case 'facebook': shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`; break;
+      case 'twitter': shareUrl = `https://twitter.com/intent/tweet?url=${url}&text=${text}`; break;
+      case 'whatsapp': shareUrl = `https://wa.me/?text=${text}%20${url}`; break;
+      case 'linkedin': shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`; break;
+    }
+    
+    if (shareUrl) window.open(shareUrl, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div className="w-full flex flex-col pt-2 lg:pt-6 font-avenir">
-      <h1 className="text-[20px] md:text-[24px] font-medium leading-tight mb-2">Adidas Hyperboost Edge 'Red White'</h1>
+      <h1 className="text-[26px] md:text-[32px] font-bold leading-tight mb-2 text-[#1a1a1a]">
+        {product?.name || "Adidas Hyperboost Edge 'Red White'"}
+      </h1>
       
-      <div className="flex items-center gap-3 mb-2">
-        <span className="font-semibold text-[16px] md:text-[18px]">₹22,499</span>
-        <span className="text-gray-400 line-through text-[13px] md:text-[14px]">₹29,999</span>
-        <span className="bg-black text-white text-[10px] uppercase font-bold px-2 py-0.5 rounded-sm">SALE</span>
-      </div>
+      {product?.short_description && (
+        <p className="text-[15px] md:text-[16px] text-gray-500 mb-6 font-normal leading-relaxed max-w-2xl text-center md:text-left">
+          {product.short_description}
+        </p>
+      )}
 
-      <p className="text-[#333] text-[12px] md:text-[13px] mb-8">
-        Get it for just <span className="font-bold text-[#00a86b]">INR 7,499</span> with HypeFly PayLater <span className="text-gray-400 cursor-pointer ml-1 inline-flex items-center justify-center w-3 h-3 border border-gray-400 rounded-full text-[8px]">i</span>
-      </p>
-
-      {/* Shipping Method Selector */}
-      <div className="flex flex-col mb-6">
-        <div className="text-[10px] text-gray-500 uppercase tracking-wide mb-2">Select Shipping Method:</div>
-        <div className="flex items-center bg-gray-100 p-1 rounded-sm gap-1 mb-3">
-          {['10-20 Days', '3-5 Days', 'Next Day'].map((method) => (
-            <button
-              key={method}
-              onClick={() => setShippingMethod(method as any)}
-              className={`flex-1 text-[11px] py-2 rounded-sm font-semibold transition-all ${
-                shippingMethod === method 
-                  ? 'bg-white border border-[#00a86b] text-[#00a86b] shadow-sm' 
-                  : 'text-gray-500 hover:text-gray-800'
-              }`}
-            >
-              {method}
-            </button>
-          ))}
+      {/* Product Specs Integrated */}
+      {specs && (
+        <div className="flex flex-wrap gap-8 items-center mb-8 pb-8 border-b border-gray-100 justify-center md:justify-start">
+          {specs.brand && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] text-gray-400 font-black uppercase tracking-widest leading-none">Brand</span>
+              <span className="text-[13px] font-black text-[#1a1a1a] uppercase">{specs.brand}</span>
+            </div>
+          )}
+          {specs.availability && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] text-gray-400 font-black uppercase tracking-widest leading-none">Availability</span>
+              <div className="flex items-center gap-1.5 min-h-[16px]">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#00a86b] animate-pulse"></div>
+                <span className="text-[13px] font-black text-[#00a86b] uppercase">{specs.availability}</span>
+              </div>
+            </div>
+          )}
         </div>
-
-        {/* Dynamic Shipping Banners */}
-        {shippingMethod === 'Next Day' && (
-          <div className="w-full flex flex-col gap-2">
-            <div className="w-full bg-[#fff8e1] border border-[#ffe082] p-3 flex justify-between items-center rounded-sm">
-              <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-[#f57f17] uppercase flex items-center gap-1">
-                  <span>⚡</span> Same Day Delivery
-                </span>
-                <span className="text-[11px] text-[#333]">Live in <span className="font-semibold text-[#f57f17]">Mumbai?</span> Get it today.</span>
-              </div>
-              <div className="flex flex-col items-end">
-                <span className="text-[9px] text-[#f57f17] uppercase font-bold">Order Within</span>
-                <span className="text-[12px] font-bold text-[#f57f17]">18 : 41 : 10</span>
-              </div>
-            </div>
-            
-            <div className="w-full bg-[#e8f5e9] border border-[#a5d6a7] p-3 flex items-center gap-3 rounded-sm">
-              <span className="text-xl">🚚</span>
-              <div className="flex flex-col">
-                <span className="text-[11px] font-bold text-[#2e7d32]">Ships today</span>
-                <span className="text-[10px] text-[#2e7d32]">For India</span>
-              </div>
-            </div>
-          </div>
+      )}
+      
+      <div className="flex items-center gap-3 mb-6">
+        <span className="font-bold text-[20px] md:text-[24px] text-[#00a86b]">
+          {product ? `₹${parseFloat(product.price).toLocaleString()}` : "₹22,499"}
+        </span>
+        { (product?.original_price || !product) && (
+          <span className="text-gray-400 line-through text-[13px] md:text-[14px]">
+            {product ? `₹${parseFloat(product.original_price).toLocaleString()}` : "₹29,999"}
+          </span>
         )}
+        <div className="flex items-center gap-3">
+          {(product?.is_sale || !product) && (
+            <div className="animate-in fade-in zoom-in-95 duration-500 flex items-center group/tooltip relative">
+              <div className="bg-red-500/10 backdrop-blur-md border border-red-500/20 text-red-600 p-2 rounded-lg shadow-sm flex items-center justify-center cursor-help transition-all hover:bg-red-500/20">
+                <Tag size={16} fill="currentColor" />
+              </div>
+              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 pointer-events-none opacity-0 group-hover/tooltip:opacity-100 transition-all duration-300 bg-black/90 backdrop-blur-md text-white text-[10px] font-bold tracking-widest uppercase px-3 py-1.5 rounded-sm whitespace-nowrap z-50">
+                Limited Time Offer
+              </span>
+            </div>
+          )}
+          {(product?.subcategory?.includes("featured") || product?.is_featured) && (
+            <div className="animate-in fade-in zoom-in-95 duration-500 delay-150 flex items-center group/tooltip relative">
+              <div className="bg-yellow-400/10 backdrop-blur-md border border-yellow-400/20 text-yellow-700 p-2 rounded-lg shadow-sm flex items-center justify-center cursor-help transition-all hover:bg-yellow-400/20">
+                <Star size={16} fill="currentColor" />
+              </div>
+              <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 pointer-events-none opacity-0 group-hover/tooltip:opacity-100 transition-all duration-300 bg-black/90 backdrop-blur-md text-white text-[10px] font-bold tracking-widest uppercase px-3 py-1.5 rounded-sm whitespace-nowrap z-50">
+                Featured
+              </span>
+            </div>
+          )}
+        </div>
       </div>
+
+   
+
 
       {/* Size Dropdown */}
       <div className="relative mb-4">
@@ -143,6 +184,15 @@ export default function ProductInfo() {
         >
           Add to cart
         </button>
+        <button 
+          onClick={handleWishlist}
+          className={`w-[44px] h-[44px] flex items-center justify-center border border-gray-300 rounded-sm transition-all duration-300 ${
+            isFav ? 'bg-black text-white' : 'bg-white text-gray-400 hover:text-black hover:border-black'
+          }`}
+          aria-label={isFav ? "Remove from Wishlist" : "Add to Wishlist"}
+        >
+          <Heart size={20} fill={isFav ? "white" : "none"} strokeWidth={2} />
+        </button>
       </div>
 
       <div className="flex items-center justify-between text-[11px] text-gray-500 mb-8 px-2">
@@ -154,17 +204,38 @@ export default function ProductInfo() {
       <div className="flex items-center gap-3 mb-6 px-1">
         <span className="text-[12px] font-semibold">Share:</span>
         <div className="flex gap-2">
-          <button className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-gray-800 transition-colors"><Facebook size={12} fill="white" strokeWidth={0} /></button>
-          <button className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-gray-800 transition-colors"><Twitter size={12} fill="white" strokeWidth={0} /></button>
-          {/* Mocking WhatsApp icon using a generic circle since react-icons was missing */}
-          <button className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-gray-800 transition-colors"><div className="w-3 h-3 border-2 border-white rounded-full flex items-center justify-center"><div className="w-1 h-1 bg-white rounded-full"></div></div></button>
-          <button className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-gray-800 transition-colors"><Linkedin size={12} fill="white" strokeWidth={0} /></button>
+          <button 
+            onClick={() => shareProduct('facebook')}
+            className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-[#3b5998] transition-colors"
+          >
+            <Facebook size={12} fill="white" strokeWidth={0} />
+          </button>
+          <button 
+            onClick={() => shareProduct('twitter')}
+            className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-[#1da1f2] transition-colors"
+          >
+            <Twitter size={12} fill="white" strokeWidth={0} />
+          </button>
+          <button 
+            onClick={() => shareProduct('whatsapp')}
+            className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-[#25d366] transition-colors"
+          >
+            <MessageCircle size={12} fill="white" strokeWidth={0} />
+          </button>
+          <button 
+            onClick={() => shareProduct('linkedin')}
+            className="w-6 h-6 bg-black text-white rounded-full flex items-center justify-center hover:bg-[#0077b5] transition-colors"
+          >
+            <Linkedin size={12} fill="white" strokeWidth={0} />
+          </button>
         </div>
       </div>
 
       {/* Accordions */}
       <div className="flex flex-col border-t border-gray-200 w-full mb-8">
         
+
+
         {/* Accordion 1: Verified Authentic */}
         <div className="border-b border-gray-200">
           <button 

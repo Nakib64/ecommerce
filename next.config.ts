@@ -9,7 +9,8 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'https', hostname: 'upload.wikimedia.org' },
       { protocol: 'http', hostname: 'pngimg.com' },
-      { protocol: 'https', hostname: 'pngimg.com' }
+      { protocol: 'https', hostname: 'pngimg.com' },
+      { protocol: 'https', hostname: 'res.cloudinary.com' }
     ],
   },
 };

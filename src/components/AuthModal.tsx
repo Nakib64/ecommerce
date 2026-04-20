@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Eye, EyeOff } from 'lucide-react';
+import Loading from './Loading';
 import Image from 'next/image';
+import { useGlobalSettings } from '@/hooks/useGlobalSettings';
+import { login } from '@/lib/api';
+import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -10,10 +15,44 @@ interface AuthModalProps {
 }
 
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
+  const { syncCartWithServer } = useCart();
+  const { syncWishlistWithServer } = useWishlist();
+  
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { data: globalData, isLoading: isGlobalLoading } = useGlobalSettings();
 
-  if (!isOpen) return null;
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+    try {
+      await login({ email, password });
+      
+      // Sync guest data before reload
+      await Promise.all([
+        syncCartWithServer(),
+        syncWishlistWithServer()
+      ]);
+      
+      // On success, refresh page to update auth state (Header will check for cookie/session)
+      window.location.reload();
+      onClose();
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Invalid email or password. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen || isGlobalLoading || !globalData) return null;
+
+  const content = globalData.auth;
+  const global = globalData.logo;
 
   return (
     <div className="fixed inset-0 z-100 flex items-center justify-center p-4 md:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-300">
@@ -32,7 +71,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
         {/* Left Side: Product Image */}
         <div className="hidden md:block w-1/2 h-full relative bg-[#f2f2f2]">
           <Image 
-            src="/products/product4.png" 
+            src={content.backgroundProductImage} 
             alt="Authentication Background" 
             fill 
             className="object-cover mix-blend-multiply p-12 opacity-90"
@@ -47,21 +86,29 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           
           {/* Logo Section */}
           <div className="border-2 border-black px-[12px] py-[6px] pb-[4px] flex flex-col items-center justify-center bg-white mb-8">
-             <span className="font-black text-[18px] md:text-[20px] leading-none tracking-[-0.01em]">HYPE FLY</span>
-             <span className="text-[9px] md:text-[10px] font-bold tracking-[0.2em] mt-px text-[#333]">India</span>
+             <span className="font-black text-[18px] md:text-[20px] leading-none tracking-[-0.01em]">{global?.text}</span>
+             <span className="text-[9px] md:text-[10px] font-bold tracking-[0.2em] mt-px text-[#333]">{global?.subtext}</span>
           </div>
 
           <h3 className="text-[14px] md:text-[15px] font-medium text-gray-500 mb-8 uppercase tracking-wide">
-            Login with your email & password
+            {content.loginTitle}
           </h3>
 
-          <form className="w-full space-y-5 flex flex-col items-start" onSubmit={(e) => e.preventDefault()}>
+          {error && (
+            <div className="w-full bg-red-50 text-red-600 text-[12px] p-3 mb-4 rounded-md border border-red-100 text-left">
+              {error}
+            </div>
+          )}
+
+          <form className="w-full space-y-5 flex flex-col items-start" onSubmit={handleLogin}>
             {/* Email Field */}
             <div className="w-full text-left">
-              <label className="block text-[12px] md:text-[13px] font-semibold text-gray-700 mb-1.5 px-0.5">Email</label>
+              <label className="block text-[12px] md:text-[13px] font-semibold text-gray-700 mb-1.5 px-0.5">{content.emailLabel}</label>
               <input 
                 type="email" 
-                placeholder="Enter your email" 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={content.emailPlaceholder} 
                 className="w-full h-[45px] px-4 rounded-md border border-gray-200 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-[14px]"
                 required
               />
@@ -69,11 +116,13 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
             {/* Password Field */}
             <div className="w-full text-left relative">
-              <label className="block text-[12px] md:text-[13px] font-semibold text-gray-700 mb-1.5 px-0.5">Password</label>
+              <label className="block text-[12px] md:text-[13px] font-semibold text-gray-700 mb-1.5 px-0.5">{content.passwordLabel}</label>
               <div className="relative">
                 <input 
                   type={showPassword ? "text" : "password"} 
-                  placeholder="Enter your password" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={content.passwordPlaceholder} 
                   className="w-full h-[45px] px-4 pr-12 rounded-md border border-gray-200 focus:border-black focus:ring-1 focus:ring-black outline-none transition-all text-[14px]"
                   required
                 />
@@ -96,31 +145,23 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 >
                   <div className={`absolute top-[3px] left-[3px] w-[12px] h-[12px] bg-white rounded-full transition-transform duration-200 ${rememberMe ? 'translate-x-[14px]' : 'translate-x-0'}`}></div>
                 </div>
-                <span className="text-gray-500 group-hover:text-black">Remember me</span>
+                <span className="text-gray-500 group-hover:text-black">{content.rememberMeLabel}</span>
               </label>
               <button type="button" className="font-semibold text-black hover:underline decoration-1 underline-offset-4">
-                Forgot password?
+                {content.forgotPasswordLabel}
               </button>
             </div>
 
             {/* Login Button */}
             <button 
               type="submit" 
-              className="w-full h-[48px] bg-[#1a1a1a] text-white font-bold rounded-md hover:bg-black transition-all active:scale-[0.98] mt-4"
+              disabled={isLoading}
+              className="w-full h-[48px] bg-[#1a1a1a] text-white font-bold rounded-md hover:bg-black transition-all active:scale-[0.98] mt-4 flex items-center justify-center gap-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              Login
+              {isLoading && <Loading size="sm" minHeight="0" />}
+              {content.loginButtonLabel}
             </button>
           </form>
-
-          {/* Separator */}
-          {/* <div className="relative w-full flex items-center my-8">
-            <div className="flex-1 h-px bg-gray-100"></div>
-            <span className="px-4 text-[12px] text-gray-400 font-medium">Or</span>
-            <div className="flex-1 h-px bg-gray-100"></div>
-          </div> */}
-
-          
-
         </div>
       </div>
     </div>

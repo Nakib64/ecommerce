@@ -2,10 +2,17 @@
 
 import React from 'react';
 import { X, Plus, Minus, ShoppingBag, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
+import { useGlobalSettings } from '@/hooks/useGlobalSettings';
 
 export default function CartDrawer() {
   const { isCartOpen, setIsCartOpen, cartItems, removeItem, updateQuantity, cartTotal } = useCart();
+  const { data, isLoading } = useGlobalSettings();
+
+  if (isLoading || !data) return null;
+
+  const content = data.cart;
 
   return (
     <div className="fixed inset-0 z-100 pointer-events-none font-avenir">
@@ -27,7 +34,7 @@ export default function CartDrawer() {
           <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100">
             <div className="flex items-center gap-3">
               <ShoppingBag size={20} strokeWidth={1.5} />
-              <h2 className="text-lg font-bold tracking-tight uppercase">Your Cart</h2>
+              <h2 className="text-lg font-bold tracking-tight uppercase">{content.title}</h2>
               <span className="bg-black text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
                 {cartItems.length}
               </span>
@@ -47,12 +54,12 @@ export default function CartDrawer() {
                 <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-6">
                   <ShoppingBag size={32} strokeWidth={1} className="text-gray-300" />
                 </div>
-                <p className="text-gray-500 text-sm mb-6">Your cart is currently empty.</p>
+                <p className="text-gray-500 text-sm mb-6">{content.emptyMessage}</p>
                 <button 
                   onClick={() => setIsCartOpen(false)}
                   className="text-xs font-bold uppercase tracking-widest border-b-2 border-black pb-1 hover:opacity-70 transition-opacity"
                 >
-                  Start Shopping
+                  {content.startShoppingLabel}
                 </button>
               </div>
             ) : (
@@ -121,22 +128,26 @@ export default function CartDrawer() {
           {cartItems.length > 0 && (
             <div className="border-t border-gray-100 p-6 space-y-4 bg-gray-50/50">
               <div className="flex justify-between items-center px-1">
-                <span className="text-sm font-medium text-gray-500 tracking-tight">Subtotal</span>
+                <span className="text-sm font-medium text-gray-500 tracking-tight">{content.subtotalLabel}</span>
                 <span className="text-xl font-bold">₹{cartTotal.toLocaleString()}</span>
               </div>
               <p className="text-[11px] text-gray-400 text-center italic">
-                Shipping, taxes, and discounts calculated at checkout.
+                {content.disclaimer}
               </p>
               <div className="space-y-3 pt-2">
-                <button className="w-full bg-[#1a1a1a] text-white py-4 rounded-sm text-xs font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-lg hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 group">
-                  Checkout Now
+                <Link 
+                  href="/checkout"
+                  onClick={() => setIsCartOpen(false)}
+                  className="w-full bg-[#1a1a1a] text-white py-4 rounded-sm text-xs font-bold uppercase tracking-[0.2em] hover:bg-black transition-all shadow-lg hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 group"
+                >
+                  {content.checkoutLabel}
                   <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-                </button>
+                </Link>
                 <button 
                   onClick={() => setIsCartOpen(false)}
                   className="w-full bg-white border border-gray-200 text-black py-4 rounded-sm text-xs font-bold uppercase tracking-[0.2em] hover:bg-gray-50 transition-colors"
                 >
-                  Continue Shopping
+                  {content.continueShoppingLabel}
                 </button>
               </div>
             </div>

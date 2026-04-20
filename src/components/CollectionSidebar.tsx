@@ -3,11 +3,20 @@
 import React, { useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 
+import { CollectionFilters } from '@/types';
+
 interface SidebarProps {
   selectedBrands: string[];
   onBrandToggle: (brand: string) => void;
+  selectedCategories: string[];
+  onCategoryToggle: (category: string) => void;
+  selectedTypes?: string[];
+  onTypeToggle?: (type: string) => void;
+  selectedSizes: string[];
+  onSizeToggle: (size: string) => void;
   priceRange: [number, number];
   onPriceChange: (range: [number, number]) => void;
+  filters?: CollectionFilters;
 }
 
 interface FilterSectionProps {
@@ -41,85 +50,120 @@ const FilterSection = ({ title, isOpenInitial = true, children }: FilterSectionP
 export default function CollectionSidebar({ 
   selectedBrands, 
   onBrandToggle,
+  selectedCategories,
+  onCategoryToggle,
+  selectedTypes = [],
+  onTypeToggle,
+  selectedSizes,
+  onSizeToggle,
   priceRange,
-  onPriceChange 
+  onPriceChange,
+  filters
 }: SidebarProps) {
+  if (!filters) return null;
+
   return (
     <aside className="w-full lg:w-64 shrink-0 selection:bg-black selection:text-white">
       <div className="sticky top-[105px]">
         {/* Brand Section */}
-        <FilterSection title="Brand">
-          <div className="space-y-3">
-            {[
-              { name: 'Adidas', count: 187 },
-              { name: 'Nike', count: 86 },
-              { name: 'Jordan', count: 5 },
-              { name: 'New Balance', count: 77 },
-              { name: 'On Running', count: 54 },
-              { name: 'Vans', count: 11 }
-            ].map((brand) => (
-              <label 
-                key={brand.name} 
-                className="flex items-center justify-between group cursor-pointer"
-                onClick={() => onBrandToggle(brand.name)}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`w-4 h-4 border rounded-sm flex items-center justify-center transition-all ${
-                    selectedBrands.includes(brand.name) ? 'bg-black border-black' : 'border-gray-300 group-hover:border-black'
-                  }`}>
-                    {selectedBrands.includes(brand.name) && <Check size={10} className="text-white" strokeWidth={4} />}
+        {filters.brands && filters.brands.length > 0 && (
+          <FilterSection title="Brands">
+            <div className="space-y-3">
+              {filters.brands.map((brand) => (
+                <label 
+                  key={brand.id} 
+                  className="flex items-center justify-between group cursor-pointer"
+                  onClick={() => onBrandToggle(brand.slug)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-4 h-4 border rounded-sm flex items-center justify-center transition-all ${
+                      selectedBrands.includes(brand.slug) ? 'bg-black border-black' : 'border-gray-300 group-hover:border-black'
+                    }`}>
+                      {selectedBrands.includes(brand.slug) && <Check size={10} className="text-white" strokeWidth={4} />}
+                    </div>
+                    <span className={`text-[13px] transition-colors ${selectedBrands.includes(brand.slug) ? 'text-black font-bold' : 'text-gray-600 group-hover:text-black'}`}>
+                      {brand.name}
+                    </span>
                   </div>
-                  <span className={`text-[13px] transition-colors ${selectedBrands.includes(brand.name) ? 'text-black font-bold' : 'text-gray-600 group-hover:text-black'}`}>
-                    {brand.name}
-                  </span>
-                </div>
-                <span className="text-[11px] text-gray-400 font-medium">({brand.count})</span>
-              </label>
-            ))}
-          </div>
-        </FilterSection>
+                </label>
+              ))}
+            </div>
+          </FilterSection>
+        )}
 
         {/* Price Section */}
-        <FilterSection title="Price">
-          <div className="space-y-3 px-1">
-            <div className="h-1 bg-gray-100 rounded-full relative overflow-hidden">
-              <div className="absolute inset-y-0 left-0 right-1/2 bg-black rounded-full" />
+        {filters.priceRange && (
+          <FilterSection title="Price">
+            <div className="space-y-3 px-1">
+              <div className="h-1 bg-gray-100 rounded-full relative overflow-hidden">
+                <div className="absolute inset-y-0 left-0 right-1/2 bg-black rounded-full" />
+              </div>
+              <div className="flex justify-between text-[11px] font-bold text-gray-500 tracking-tighter">
+                <span>₹{filters.priceRange.min.toLocaleString()}</span>
+                <span>₹{filters.priceRange.max.toLocaleString()}</span>
+              </div>
             </div>
-            <div className="flex justify-between text-[11px] font-bold text-gray-500 tracking-tighter">
-              <span>₹0</span>
-              <span>₹1,00,000+</span>
-            </div>
-          </div>
-        </FilterSection>
+          </FilterSection>
+        )}
 
         {/* Category Section */}
-        <FilterSection title="Category" isOpenInitial={false}>
-          <div className="space-y-2">
-             {['Sneakers', 'Apparel', 'Accessories', 'Collectibles'].map(cat => (
-               <div key={cat} className="text-[13px] text-gray-500 hover:text-black cursor-pointer transition-colors py-1">{cat}</div>
-             ))}
-          </div>
-        </FilterSection>
+        {filters.categories && filters.categories.length > 0 && (
+          <FilterSection title="Category" isOpenInitial={false}>
+            <div className="space-y-2">
+               {filters.categories.map((cat) => (
+                 <label 
+                   key={cat.id} 
+                   className="flex items-center gap-2 text-[13px] text-gray-500 hover:text-black cursor-pointer transition-colors py-1 font-avenir"
+                   onClick={() => onCategoryToggle(cat.slug)}
+                 >
+                   <div className={`w-3 h-3 border rounded-xs transition-all ${selectedCategories.includes(cat.slug) ? 'bg-black border-black shadow-[0_0_0_1px_black]' : 'border-gray-300'}`}>
+                     {selectedCategories.includes(cat.slug) && <Check size={8} className="text-white mx-auto" strokeWidth={4} />}
+                   </div>
+                   <span className={selectedCategories.includes(cat.slug) ? 'text-black font-bold' : ''}>{cat.name}</span>
+                 </label>
+               ))}
+            </div>
+          </FilterSection>
+        )}
 
-        {/* Product Type */}
-        <FilterSection title="Product Type" isOpenInitial={false}>
-          <div className="space-y-2">
-             {['Lifestyle', 'Running', 'Basketball', 'Training'].map(type => (
-               <div key={type} className="text-[13px] text-gray-500 hover:text-black cursor-pointer transition-colors py-1">{type}</div>
-             ))}
-          </div>
-        </FilterSection>
+        {/* Product Type Section */}
+        {filters.productTypes && filters.productTypes.length > 0 && onTypeToggle && (
+          <FilterSection title="Product Type" isOpenInitial={false}>
+            <div className="space-y-2">
+               {filters.productTypes.map((type) => (
+                 <label 
+                   key={type.id} 
+                   className="flex items-center gap-2 text-[13px] text-gray-500 hover:text-black cursor-pointer transition-colors py-1 font-avenir"
+                   onClick={() => onTypeToggle(type.slug)}
+                 >
+                   <div className={`w-3 h-3 border rounded-xs transition-all ${selectedTypes.includes(type.slug) ? 'bg-black border-black shadow-[0_0_0_1px_black]' : 'border-gray-300'}`}>
+                     {selectedTypes.includes(type.slug) && <Check size={8} className="text-white mx-auto" strokeWidth={4} />}
+                   </div>
+                   <span className={selectedTypes.includes(type.slug) ? 'text-black font-bold' : ''}>{type.name}</span>
+                 </label>
+               ))}
+            </div>
+          </FilterSection>
+        )}
 
         {/* Size Section */}
-        <FilterSection title="Size" isOpenInitial={false}>
-          <div className="grid grid-cols-3 gap-2">
-            {['UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11'].map(size => (
-              <div key={size} className="border border-gray-200 py-2 text-center text-[11px] font-bold hover:border-black cursor-pointer transition-colors rounded-sm uppercase tracking-tighter">
-                {size.split(' ')[1]}
-              </div>
-            ))}
-          </div>
-        </FilterSection>
+        {filters.sizes && filters.sizes.length > 0 && (
+          <FilterSection title="Size" isOpenInitial={false}>
+            <div className="grid grid-cols-3 gap-2">
+              {filters.sizes.map((size) => (
+                <div 
+                  key={size.id} 
+                  onClick={() => onSizeToggle(size.value)}
+                  className={`border py-2 text-center text-[11px] font-bold cursor-pointer transition-all rounded-sm uppercase tracking-tighter ${
+                    selectedSizes.includes(size.value) ? 'border-black bg-black text-white shadow-xl scale-[1.02]' : 'border-gray-200 hover:border-black text-gray-600'
+                  }`}
+                >
+                  {size.value}
+                </div>
+              ))}
+            </div>
+          </FilterSection>
+        )}
       </div>
     </aside>
   );
